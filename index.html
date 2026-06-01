@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- SOLUCIÓN C: Bloqueo de escala en el Viewport para evitar zoom accidental en iOS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Matriz de Líneas - Planta de Producción</title>
+    <!-- Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos Lucide/FontAwesome para interfaz intuitiva -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Fuente Inter de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Efecto de pulso suave para el cronómetro activo */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .pulse-active {
+            animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        /* Eliminar flechas de incremento nativas en input numérico */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* SOLUCIÓN A: Deshabilitar gestos de doble toque para zoom en elementos interactivos */
+        button, select, input, .no-zoom-target {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col justify-between">
+
+    <!-- ENCABEZADO PRINCIPAL (Renombrado a Matriz de Líneas con nueva paleta Violeta/Fucsia) -->
+    <header class="bg-zinc-900 border-b border-zinc-800 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-violet-600 rounded-xl text-white shadow-lg shadow-violet-500/20">
+                    <i class="fa-solid fa-stopwatch text-2xl animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        Matriz de Líneas
+                        <span class="text-xs bg-violet-500/20 text-violet-400 font-semibold px-2.5 py-0.5 rounded-full border border-violet-500/30">Matriz</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400">Herramienta de control de calidad y tiempos de proceso</p>
+                </div>
+            </div>
+            <!-- Estado de conexión y almacenamiento local -->
+            <div class="flex items-center gap-4 text-xs">
+                <div class="flex items-center gap-2 bg-zinc-800 px-3 py-1.5 rounded-lg border border-zinc-700">
+                    <span class="w-2 h-2 rounded-full bg-fuchsia-500 animate-pulse"></span>
+                    <span class="text-zinc-300 font-medium">Auto-guardado Activo</span>
+                </div>
+                <div class="text-zinc-400" id="current-date-time">--/--/---- --:--</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN Y MANDOS (CRONÓMETRO Y CONTADOR) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- TARJETA 1: DATOS DE OPERACIÓN Y NOTAS -->
+            <div class="bg-zinc-900 rounded-2xl p-5 border border-zinc-800 shadow-xl">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-violet-400"></i> Datos de la Operación
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                    <!-- No. de línea con tamaño reducido -->
+                    <div class="sm:col-span-3">
+                        <label for="line-number" class="block text-xs font-semibold text-zinc-300 mb-1.5">No. Línea *</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-zinc-500">
+                                <i class="fa-solid fa-industry text-xs"></i>
+                            </span>
+                            <input type="text" id="line-number" placeholder="L. 04" 
+                                   class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-8 pr-2 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
+                    <!-- Campo Producto -->
+                    <div class="sm:col-span-4">
+                        <label for="product-name" class="block text-xs font-semibold text-zinc-300 mb-1.5">Producto *</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-zinc-500">
+                                <i class="fa-solid fa-box-open text-xs"></i>
+                            </span>
+                            <input type="text" id="product-name" placeholder="Ej. Envase 1L" 
+                                   class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
+                    <!-- Campo de Notas en la misma fila -->
+                    <div class="sm:col-span-5">
+                        <label for="run-notes" class="block text-xs font-semibold text-zinc-300 mb-1.5 flex justify-between">
+                            <span>Anotaciones / Notas</span>
+                            <span class="text-[10px] text-zinc-500">Opcional</span>
+                        </label>
+                        <input type="text" id="run-notes" placeholder="Ej. Ajuste de boquilla..." 
+                               class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TARJETA 2: PANEL DE CONTROL EN VIVO (CRONÓMETRO, CONTADOR Y REGISTRO) -->
+            <div class="bg-zinc-900 rounded-2xl p-5 border border-zinc-800 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                <!-- Decoración de fondo -->
+                <div class="absolute -right-8 -top-8 w-24 h-24 bg-violet-600/5 rounded-full blur-2xl"></div>
+                
+                <div class="w-full flex justify-between items-center mb-4 z-10">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-violet-450"></i> Panel de Control Operativo
+                    </span>
+                    <span id="timer-status-badge" class="text-[10px] bg-zinc-800 text-zinc-300 font-bold px-2 py-0.5 rounded-full border border-zinc-750">
+                        LISTO
+                    </span>
+                </div>
+
+                <!-- MENU DESPLEGABLE: SELECCIONAR PASO -->
+                <div class="mb-4 z-10">
+                    <label for="step-select" class="block text-xs font-semibold text-zinc-300 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-check text-fuchsia-450"></i> Paso / Etapa de Medición *
+                    </label>
+                    <div class="relative">
+                        <select id="step-select" 
+                                class="w-full bg-zinc-950 border border-zinc-850 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all appearance-none cursor-pointer font-medium">
+                            <option value="Tiempo total">Tiempo total</option>
+                            <option value="Encajado">Encajado</option>
+                            <option value="Estivado">Estivado</option>
+                            <option value="Llenado" selected>Llenado</option>
+                            <option value="Tapado">Tapado</option>
+                            <option value="Posicionado">Posicionado</option>
+                            <option value="Etiquetado">Etiquetado</option>
+                            <option value="Manga">Manga</option>
+                            <option value="Tunel">Túnel</option>
+                            <option value="Dotación">Dotación</option>
+                        </select>
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-zinc-500">
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Displays Combinados de Tiempo y Unidades -->
+                <div class="grid grid-cols-12 gap-3 mb-4 z-10">
+                    <!-- Cronómetro Compacto -->
+                    <div class="col-span-7 bg-zinc-955 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
+                        <span class="text-[9px] text-zinc-550 font-bold uppercase tracking-wider mb-1">Tiempo Transcurrido</span>
+                        <div id="stopwatch-display" class="text-3xl font-black tracking-mono text-white select-none transition-all duration-150">
+                            00:00.<span class="text-xl text-zinc-400">00</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Contador Compacto Editable Directamente -->
+                    <div class="col-span-5 bg-zinc-955 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
+                        <span class="text-[9px] text-zinc-550 font-bold uppercase tracking-wider mb-1">Unidades</span>
+                        <div class="w-full flex justify-center">
+                            <input type="number" id="counter-display" value="0" min="0" step="1"
+                                   onfocus="this.select()"
+                                   class="w-full bg-transparent text-center text-3xl font-black text-fuchsia-400 focus:outline-none focus:ring-0 border-none select-all transition-colors cursor-pointer"
+                                   title="Pulsa para editar el número de unidades directamente">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Micro registro de hora de inicio y fin -->
+                <div class="text-[10px] text-zinc-450 text-center mb-4 font-medium" id="epoch-log-times">
+                    Inicio: --:--:-- | Fin: --:--:--
+                </div>
+
+                <!-- Botones Principales Operativos LADO A LADO (Cambio estético a Ámbar/Naranja y Violeta) -->
+                <div class="w-full grid grid-cols-2 gap-3 z-10 mb-4">
+                    <!-- Botón del Cronómetro (Lógica táctil instántanea aplicada por JS) -->
+                    <button id="btn-start-stop" 
+                            class="flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold py-3.5 px-3 rounded-xl transition-all shadow-lg shadow-amber-700/20 text-xs sm:text-sm">
+                        <i class="fa-solid fa-play" id="btn-start-stop-icon"></i> 
+                        <span id="btn-start-stop-text">INICIAR</span>
+                    </button>
+                    <!-- Botón de Añadir Unidad (Lógica táctil instántanea aplicada por JS) -->
+                    <button id="btn-add-unit" 
+                            class="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-black py-3.5 px-3 rounded-xl transition-all shadow-lg shadow-violet-500/20 text-xs sm:text-sm">
+                        <i class="fa-solid fa-plus text-base"></i>
+                        <span>AÑADIR UNIDAD</span>
+                    </button>
+                </div>
+
+                <!-- Botón de Registro Integrado (Cambio estético a Fucsia) -->
+                <button id="btn-save-record" onclick="saveCurrentRun()" 
+                        class="w-full bg-fuchsia-600 hover:bg-fuchsia-550 active:scale-95 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-lg shadow-fuchsia-600/30 flex items-center justify-center gap-2 text-sm z-10 mb-4">
+                    <i class="fa-solid fa-file-invoice"></i> Registrar Llenado en Tabla
+                </button>
+
+                <!-- Botones Secundarios de Reinicio (Más pequeños en la parte inferior) -->
+                <div class="grid grid-cols-2 gap-3 z-10 pt-2 border-t border-zinc-800">
+                    <button id="btn-reset-timer" onclick="resetTimer()" 
+                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
+                        <i class="fa-solid fa-rotate-left"></i> Reiniciar Reloj
+                    </button>
+                    <button onclick="resetCounter()" 
+                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
+                        <i class="fa-solid fa-arrows-rotate"></i> Reiniciar Unidades
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COLUMNA DERECHA: TABLA DE REGISTROS -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- TABLA DE REGISTROS -->
+            <div class="bg-zinc-900 rounded-2xl border border-zinc-800 shadow-xl flex flex-col flex-grow overflow-hidden min-h-[480px]">
+                <div class="p-5 border-b border-zinc-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-zinc-900/80">
+                    <div>
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-violet-400"></i> Historial de Llenados
+                        </h2>
+                        <p class="text-xs text-zinc-450 mt-0.5">Mínimo 1, Máximo sugerido de 50 registros para reportes completos.</p>
+                    </div>
+
+                    <!-- Botones de Acción de la Tabla -->
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button onclick="exportToCSV()" title="Exportar a CSV / Excel"
+                                class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 text-zinc-300 border border-zinc-700 rounded-xl px-3.5 py-2 text-xs font-bold transition-all">
+                            <i class="fa-solid fa-file-csv text-fuchsia-500 text-sm"></i> Exportar
+                        </button>
+                        <button onclick="clearAllRuns()" title="Limpiar todos los registros"
+                                class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 rounded-xl px-3.5 py-2 text-xs font-bold transition-all">
+                            <i class="fa-solid fa-trash-can text-sm"></i> Limpiar Todo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de Progreso de Capacidad de 50 registros (Adaptada a temática violeta) -->
+                <div class="px-5 py-2 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between text-[11px]">
+                    <span class="text-zinc-450 font-medium">Uso del bloque de registros:</span>
+                    <div class="w-1/2 bg-zinc-900 h-2 rounded-full overflow-hidden border border-zinc-850 flex">
+                        <div id="records-progress" class="bg-violet-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="records-progress-text" class="text-zinc-300 font-bold">0% (0/50)</span>
+                </div>
+
+                <!-- Contenedor Responsive de la Tabla -->
+                <div class="overflow-x-auto flex-grow max-h-[560px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-zinc-950 text-zinc-450 text-[10px] font-bold uppercase tracking-wider border-b border-zinc-850 select-none">
+                                <th class="py-3.5 px-4 text-center w-12">No.</th>
+                                <th class="py-3.5 px-3 text-center">Fecha</th>
+                                <th class="py-3.5 px-3">Línea</th>
+                                <th class="py-3.5 px-3">Producto</th>
+                                <th class="py-3.5 px-3 text-center">Paso</th>
+                                <th class="py-3.5 px-3 text-center">Hora Inicio</th>
+                                <th class="py-3.5 px-3 text-center">Hora Fin</th>
+                                <th class="py-3.5 px-3 text-center">Segundos</th>
+                                <th class="py-3.5 px-3 text-center">Unidades</th>
+                                <th class="py-3.5 px-4 w-40">Notas / Anotaciones</th>
+                                <th class="py-3.5 px-4 text-center w-12"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="runs-table-body" class="divide-y divide-zinc-800/50 text-xs">
+                            <!-- Filas dinámicas se insertan aquí -->
+                            <tr id="empty-state-row">
+                                <td colspan="11" class="text-center py-12 text-zinc-500">
+                                    <div class="flex flex-col items-center justify-center gap-2">
+                                        <i class="fa-solid fa-clock-rotate-left text-3xl opacity-30"></i>
+                                        <p class="font-medium">No hay registros de tiempo todavía.</p>
+                                        <p class="text-[10px] text-zinc-600">Complete los datos, corra el cronómetro y registre los resultados.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-zinc-950 border-t border-zinc-850 py-3 px-6 text-center text-[10px] text-zinc-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>&copy; 2026 - Matriz de Líneas. Sistema de Medición y Tiempos de Ciclo aislado de base de datos.</span>
+            <div class="flex items-center gap-3">
+                <span>Atajos: <kbd class="bg-zinc-900 text-zinc-300 px-1 py-0.5 rounded">Espacio</kbd> Iniciar/Parar | <kbd class="bg-zinc-900 text-zinc-300 px-1 py-0.5 rounded">+</kbd> Sumar unidad</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- NOTIFICACIÓN / MENSAJE PERSONALIZADO MODAL -->
+    <div id="custom-modal" class="fixed inset-0 flex items-center justify-center z-50 px-4 bg-zinc-950/85 backdrop-blur-sm hidden">
+        <div class="bg-zinc-900 rounded-2xl border border-zinc-800 max-w-sm w-full p-6 shadow-2xl transform scale-95 transition-all duration-200">
+            <div class="flex items-center gap-3 mb-4 text-fuchsia-400" id="modal-header-container">
+                <i class="fa-solid fa-triangle-exclamation text-2xl" id="modal-icon"></i>
+                <h3 class="text-base font-bold text-white" id="modal-title">Mensaje</h3>
+            </div>
+            <p class="text-xs text-zinc-300 mb-6 leading-relaxed" id="modal-body">Detalles de la alerta...</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="w-full bg-zinc-800 hover:bg-zinc-750 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE AUDIO SINTETIZADO (Web Audio API)
+        let audioCtx = null;
+        function playBeep(frequency = 600, duration = 0.08, type = 'sine') {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.warn("Audio Context no disponible.");
+            }
+        }
+
+        // ESTADO DE LA APLICACIÓN
+        let runs = [];
+        let timerInterval = null;
+        let startTime = 0;
+        let elapsedTime = 0; 
+        let timerRunning = false;
+
+        let lastEpochStart = null;
+        let lastEpochEnd = null;
+
+        // ELEMENTOS DOM DEL CRONÓMETRO
+        const timerDisplay = document.getElementById('stopwatch-display');
+        const timerStatusBadge = document.getElementById('timer-status-badge');
+        const epochLogTimes = document.getElementById('epoch-log-times');
+        const btnStartStop = document.getElementById('btn-start-stop');
+        const btnStartStopIcon = document.getElementById('btn-start-stop-icon');
+        const btnStartStopText = document.getElementById('btn-start-stop-text');
+
+        // ELEMENTOS DOM DEL CONTADOR (EDITABLE DIRECTAMENTE)
+        const counterDisplay = document.getElementById('counter-display');
+
+        // ELEMENTOS DOM DE CAMPOS DE ENTRADA
+        const inputLine = document.getElementById('line-number');
+        const inputProduct = document.getElementById('product-name');
+        const inputNotes = document.getElementById('run-notes');
+        const inputStep = document.getElementById('step-select');
+
+        // ELEMENTOS DOM DE LA TABLA Y BARRA DE PROGRESO
+        const runsTableBody = document.getElementById('runs-table-body');
+        const emptyStateRow = document.getElementById('empty-state-row');
+        const recordsProgress = document.getElementById('records-progress');
+        const recordsProgressText = document.getElementById('records-progress-text');
+
+        window.onload = function() {
+            // AISLAMIENTO DE MEMORIA: Se cargan y guardan los datos con la clave exclusiva 'matrix_filling_runs'
+            const storedRuns = localStorage.getItem('matrix_filling_runs');
+            if (storedRuns) {
+                try {
+                    runs = JSON.parse(storedRuns);
+                    updateRunsTable();
+                } catch(e) {
+                    runs = [];
+                }
+            }
+
+            // Actualizar Fecha/Hora del sistema cada segundo
+            setInterval(() => {
+                const now = new Date();
+                const formatted = now.toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }) + ' ' + now.toLocaleTimeString('es-ES', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                document.getElementById('current-date-time').innerText = formatted;
+            }, 1000);
+
+            // Intentar precargar el último número de línea guardado bajo la clave 'matrix_last_line'
+            const lastLine = localStorage.getItem('matrix_last_line');
+            if (lastLine) inputLine.value = lastLine;
+
+            // SOLUCIÓN B: Vincular eventos táctiles instantáneos (touchstart) para anular el lag en iPhone
+            bindInstantTrigger('btn-add-unit', incrementCounter);
+            bindInstantTrigger('btn-start-stop', toggleTimer);
+
+            // Atajos de Teclado
+            document.addEventListener('keydown', function(e) {
+                if (document.activeElement.tagName === 'INPUT' || 
+                    document.activeElement.tagName === 'TEXTAREA' || 
+                    document.activeElement.tagName === 'SELECT') {
+                    return;
+                }
+                
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleTimer();
+                } else if (e.key === '+') {
+                    e.preventDefault();
+                    incrementCounter();
+                }
+            });
+        }
+
+        // FUNCIÓN CONTROLADORA MULTI-PLATAFORMA (EVITA DELAY EN MÓVIL Y DOBLE CLICK)
+        function bindInstantTrigger(buttonId, callback) {
+            const btn = document.getElementById(buttonId);
+            if (!btn) return;
+            
+            // Forzar anti-zoom por código
+            btn.style.touchAction = 'manipulation';
+            
+            // Para pantallas táctiles (iOS/Android)
+            btn.addEventListener('touchstart', function(e) {
+                e.preventDefault(); // Detiene el delay de 300ms y el zoom nativo de iOS
+                callback();
+            }, { passive: false });
+            
+            // Para computadoras de escritorio (Desktop / Clic de Mouse)
+            btn.addEventListener('click', function(e) {
+                callback();
+            });
+        }
+
+        // CONTROL DE MODAL SEGURO (Estilo temático de Matriz)
+        function openModal(title, message, iconClass = 'fa-triangle-exclamation', colorClass = 'text-fuchsia-400') {
+            const modal = document.getElementById('custom-modal');
+            const mTitle = document.getElementById('modal-title');
+            const mBody = document.getElementById('modal-body');
+            const mIcon = document.getElementById('modal-icon');
+            const mHeaderContainer = document.getElementById('modal-header-container');
+
+            mTitle.innerText = title;
+            mBody.innerText = message;
+            mIcon.className = `fa-solid ${iconClass} text-2xl`;
+            mHeaderContainer.className = `flex items-center gap-3 mb-4 ${colorClass}`;
+
+            modal.classList.remove('hidden');
+            playBeep(400, 0.15, 'sawtooth');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // CONVERSOR DE MILISEGUNDOS A TEXTO FORMATEADO
+        function formatTime(ms) {
+            const totalSeconds = ms / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            const hundredths = Math.floor((ms % 1000) / 10);
+
+            const mStr = minutes.toString().padStart(2, '0');
+            const sStr = seconds.toString().padStart(2, '0');
+            const hStr = hundredths.toString().padStart(2, '0');
+
+            return `${mStr}:${sStr}.<span class="text-xl text-zinc-400 font-bold">${hStr}</span>`;
+        }
+
+        function toggleTimer() {
+            if (timerRunning) {
+                // DETENER EL CRONÓMETRO
+                clearInterval(timerInterval);
+                timerRunning = false;
+                lastEpochEnd = new Date();
+                
+                playBeep(450, 0.1, 'sine');
+                setTimeout(() => playBeep(350, 0.15, 'sine'), 100);
+
+                timerStatusBadge.innerText = "PAUSADO / LISTO";
+                timerStatusBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded-full border border-amber-500/30";
+                
+                btnStartStop.className = "flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-amber-750/20";
+                btnStartStopIcon.className = "fa-solid fa-play";
+                btnStartStopText.innerText = "REANUDAR";
+                
+                timerDisplay.classList.remove('pulse-active', 'text-violet-400');
+                
+                const timeStr = (t) => t.toLocaleTimeString('es-ES', {hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit'});
+                epochLogTimes.innerText = `Inicio: ${timeStr(lastEpochStart)} | Fin: ${timeStr(lastEpochEnd)}`;
+            } else {
+                // INICIAR EL CRONÓMETRO
+                if (elapsedTime === 0) {
+                    lastEpochStart = new Date();
+                    lastEpochEnd = null;
+                }
+                
+                startTime = Date.now() - elapsedTime;
+                timerRunning = true;
+
+                playBeep(650, 0.12, 'sine');
+
+                timerStatusBadge.innerText = "MEDICIÓN EN PROCESO";
+                timerStatusBadge.className = "text-[10px] bg-violet-500/20 text-violet-300 font-bold px-2 py-0.5 rounded-full border border-violet-500/30 animate-pulse";
+                
+                btnStartStop.className = "flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-rose-700/20";
+                btnStartStopIcon.className = "fa-solid fa-stop";
+                btnStartStopText.innerText = "DETENER";
+
+                timerDisplay.classList.add('pulse-active', 'text-violet-400');
+
+                timerInterval = setInterval(() => {
+                    elapsedTime = Date.now() - startTime;
+                    timerDisplay.innerHTML = formatTime(elapsedTime);
+                }, 37);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            elapsedTime = 0;
+            lastEpochStart = null;
+            lastEpochEnd = null;
+
+            playBeep(400, 0.1, 'sine');
+
+            timerDisplay.innerHTML = '00:00.<span class="text-xl text-zinc-400">00</span>';
+            timerDisplay.classList.remove('pulse-active', 'text-violet-400');
+            
+            timerStatusBadge.innerText = "LISTO";
+            timerStatusBadge.className = "text-[10px] bg-zinc-800 text-zinc-300 font-bold px-2 py-0.5 rounded-full border border-zinc-700";
+            
+            btnStartStop.className = "flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold py-3.5 px-3 rounded-xl transition-all shadow-lg shadow-amber-700/20 text-xs sm:text-sm";
+            btnStartStopIcon.className = "fa-solid fa-play";
+            btnStartStopText.innerText = "INICIAR";
+
+            epochLogTimes.innerText = "Inicio: --:--:-- | Fin: --:--:--";
+        }
+
+        // MANEJO DE UNIDADES CONTADAS CON INCREMENTO SINK
+        function incrementCounter() {
+            let currentVal = parseInt(counterDisplay.value) || 0;
+            currentVal++;
+            counterDisplay.value = currentVal;
+            playBeep(850, 0.05, 'sine');
+        }
+
+        function resetCounter() {
+            counterDisplay.value = 0;
+            playBeep(300, 0.08, 'sine');
+        }
+
+        // GUARDADO DE REGISTRO EN LA TABLA (MÁXIMO 50 REGISTROS)
+        function saveCurrentRun() {
+            const line = inputLine.value.trim();
+            const product = inputProduct.value.trim();
+            const notes = inputNotes.value.trim();
+            const step = inputStep.value;
+            const unitsVal = parseInt(counterDisplay.value) || 0;
+
+            if (!line || !product) {
+                openModal("Faltan Campos", "Por favor ingresa un 'No. de Línea' y un 'Producto' antes de registrar el llenado.");
+                return;
+            }
+
+            if (elapsedTime < 100) {
+                openModal("Tiempo Inválido", "No se puede registrar un tiempo menor a 0.1 segundos. Use el cronómetro primero.");
+                return;
+            }
+
+            if (runs.length >= 50) {
+                openModal(
+                    "Límite de Registros", 
+                    "Has alcanzado el límite ampliado de 50 registros. Por favor, exporta la información actual a un reporte CSV y vacía la tabla para registrar nuevos ciclos.",
+                    "fa-circle-exclamation",
+                    "text-rose-500"
+                );
+                return;
+            }
+
+            localStorage.setItem('matrix_last_line', line);
+
+            // Formatear Fecha Actual: DD/MM/YYYY
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const yyyy = today.getFullYear();
+            const formattedDate = `${dd}/${mm}/${yyyy}`;
+
+            const startStr = lastEpochStart ? lastEpochStart.toLocaleTimeString('es-ES', {hour12:false}) : '--:--:--';
+            const endStr = lastEpochEnd ? lastEpochEnd.toLocaleTimeString('es-ES', {hour12:false}) : new Date().toLocaleTimeString('es-ES', {hour12:false});
+            const secondsPassed = (elapsedTime / 1000).toFixed(2);
+
+            const newRun = {
+                id: Date.now(),
+                date: formattedDate,
+                line: line,
+                product: product,
+                step: step,
+                startTime: startStr,
+                endTime: endStr,
+                seconds: parseFloat(secondsPassed),
+                units: unitsVal,
+                notes: notes || 'Sin notas.'
+            };
+
+            runs.unshift(newRun);
+            localStorage.setItem('matrix_filling_runs', JSON.stringify(runs));
+
+            updateRunsTable();
+            
+            playBeep(523.25, 0.12, 'triangle');
+            setTimeout(() => playBeep(659.25, 0.12, 'triangle'), 80);
+            setTimeout(() => playBeep(783.99, 0.20, 'triangle'), 160);
+
+            inputNotes.value = '';
+            resetTimer();
+            resetCounter();
+        }
+
+        // ACTUALIZACIÓN DINÁMICA DE LA TABLA (SE SEGUNDOS QUITA LA "S" - Paleta de colores violeta/fucsia)
+        function updateRunsTable() {
+            runsTableBody.innerHTML = '';
+
+            if (runs.length === 0) {
+                runsTableBody.appendChild(emptyStateRow);
+                updateProgressBar(0);
+                return;
+            }
+
+            runs.forEach((run, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40";
+                
+                const runNumber = runs.length - index;
+
+                // Definimos un badge de color diferente según el Paso (Adaptado a paletas armónicas)
+                let badgeColor = "bg-violet-500/10 text-violet-300 border-violet-500/20";
+                if (run.step === "Tiempo total") badgeColor = "bg-amber-500/10 text-amber-300 border-amber-500/20";
+                else if (run.step === "Encajado") badgeColor = "bg-sky-500/10 text-sky-300 border-sky-500/20";
+                else if (run.step === "Estivado") badgeColor = "bg-teal-500/10 text-teal-300 border-teal-500/20";
+                else if (run.step === "Tapado") badgeColor = "bg-purple-500/10 text-purple-300 border-purple-500/20";
+                else if (run.step === "Posicionado") badgeColor = "bg-orange-500/10 text-orange-300 border-orange-500/20";
+                else if (run.step === "Etiquetado") badgeColor = "bg-pink-500/10 text-pink-300 border-pink-500/20";
+                else if (run.step === "Manga") badgeColor = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
+                else if (run.step === "Tunel" || run.step === "Túnel") badgeColor = "bg-rose-500/10 text-rose-300 border-rose-500/20";
+                else if (run.step === "Dotación") badgeColor = "bg-yellow-500/10 text-yellow-300 border-yellow-500/20";
+                else if (run.step === "Llenado") badgeColor = "bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/20";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-zinc-550">${runNumber}</td>
+                    <td class="py-3 px-3 text-center text-zinc-300 font-mono tracking-tight">${run.date}</td>
+                    <td class="py-3 px-3 font-semibold text-zinc-200">${escapeHTML(run.line)}</td>
+                    <td class="py-3 px-3 text-zinc-300 font-medium">${escapeHTML(run.product)}</td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeColor}">
+                            ${escapeHTML(run.step || 'Llenado')}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-center text-zinc-400 tracking-wider">${run.startTime}</td>
+                    <td class="py-3 px-3 text-center text-zinc-400 tracking-wider">${run.endTime}</td>
+                    <!-- Removido el "s" para que quede solo el número de segundos puro -->
+                    <td class="py-3 px-3 text-center font-extrabold text-violet-400 tracking-tight">${run.seconds}</td>
+                    <td class="py-3 px-3 text-center font-bold text-fuchsia-400">${run.units}</td>
+                    <td class="py-3 px-4 text-zinc-400 italic font-light max-w-[160px] truncate" title="${escapeHTML(run.notes)}">
+                        ${escapeHTML(run.notes)}
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="deleteRun(${run.id})" title="Eliminar este registro"
+                                class="p-1.5 hover:bg-rose-500/10 hover:text-rose-400 text-zinc-500 rounded-lg transition-all active:scale-95">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </td>
+                `;
+                runsTableBody.appendChild(tr);
+            });
+
+            updateProgressBar(runs.length);
+        }
+
+        function updateProgressBar(count) {
+            const percentage = Math.min(Math.round((count / 50) * 100), 100);
+            recordsProgress.style.width = `${percentage}%`;
+            recordsProgressText.innerText = `${percentage}% (${count}/50)`;
+
+            // Adaptamos las alertas proporcionales a 50 registros (Estilo Violeta/Fucsia)
+            if (count >= 50) {
+                recordsProgress.className = "bg-rose-500 h-full rounded-full transition-all duration-300";
+                recordsProgressText.className = "text-rose-400 font-bold";
+            } else if (count >= 40) { // Alerta a partir del 80% (40 de 50)
+                recordsProgress.className = "bg-amber-500 h-full rounded-full transition-all duration-300";
+                recordsProgressText.className = "text-amber-400 font-bold";
+            } else {
+                recordsProgress.className = "bg-violet-500 h-full rounded-full transition-all duration-300";
+                recordsProgressText.className = "text-zinc-300 font-bold";
+            }
+        }
+
+        function deleteRun(id) {
+            runs = runs.filter(run => run.id !== id);
+            localStorage.setItem('matrix_filling_runs', JSON.stringify(runs));
+            updateRunsTable();
+            playBeep(350, 0.1, 'sawtooth');
+        }
+
+        function clearAllRuns() {
+            if (runs.length === 0) {
+                openModal("Historial Vacío", "No hay ningún registro para eliminar.");
+                return;
+            }
+
+            const modal = document.getElementById('custom-modal');
+            const mTitle = document.getElementById('modal-title');
+            const mBody = document.getElementById('modal-body');
+            const mIcon = document.getElementById('modal-icon');
+            const mHeaderContainer = document.getElementById('modal-header-container');
+
+            mTitle.innerText = "Confirmar eliminación";
+            mBody.innerText = "¿Deseas borrar permanentemente todos los registros actuales? Esta acción no se puede deshacer.";
+            mIcon.className = "fa-solid fa-trash-can text-2xl";
+            mHeaderContainer.className = "flex items-center gap-3 mb-4 text-rose-500";
+            
+            const footer = modal.querySelector('div:last-child');
+            const previousButtonsHTML = footer.innerHTML;
+            
+            footer.innerHTML = `
+                <button id="modal-cancel" class="flex-1 bg-zinc-800 hover:bg-zinc-750 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
+                    Cancelar
+                </button>
+                <button id="modal-confirm" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all">
+                    Borrar Todo
+                </button>
+            `;
+
+            modal.classList.remove('hidden');
+
+            document.getElementById('modal-cancel').onclick = function() {
+                modal.classList.add('hidden');
+                footer.innerHTML = previousButtonsHTML;
+            };
+
+            document.getElementById('modal-confirm').onclick = function() {
+                runs = [];
+                localStorage.removeItem('matrix_filling_runs');
+                updateRunsTable();
+                modal.classList.add('hidden');
+                footer.innerHTML = previousButtonsHTML;
+                playBeep(200, 0.3, 'sawtooth');
+            };
+        }
+
+        // EXPORTADOR EXCEL-COMPATIBLE CSV CON LOS DATOS SOLICITADOS
+        function exportToCSV() {
+            if (runs.length === 0) {
+                openModal("Sin Registros", "No tienes datos en la tabla para exportar. Registra primero tus tiempos de llenado.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "Nro Registro,Fecha,Linea,Producto,Paso,Hora Inicio,Hora Fin,Segundos,Unidades,Notas\n";
+
+            const exportOrder = [...runs].reverse();
+            exportOrder.forEach((run, index) => {
+                const escapedLine = `"${run.line.replace(/"/g, '""')}"`;
+                const escapedProduct = `"${run.product.replace(/"/g, '""')}"`;
+                const escapedStep = `"${(run.step || 'Llenado').replace(/"/g, '""')}"`;
+                const escapedNotes = `"${run.notes.replace(/"/g, '""')}"`;
+
+                const row = [
+                    index + 1,
+                    run.date, // Exportación obligatoria de Fecha
+                    escapedLine, // Exportación obligatoria de Línea
+                    escapedProduct, // Exportación obligatoria de Producto
+                    escapedStep,
+                    run.startTime,
+                    run.endTime,
+                    run.seconds, // Segundos puros sin caracteres de texto adicionales
+                    run.units,
+                    escapedNotes
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            
+            // ASIGNACIÓN AUTOMÁTICA DEL NOMBRE DEL ARCHIVO: fecha, linea y producto del último registro (runs[0])
+            const latestRun = runs[0];
+            const cleanDate = latestRun.date.replace(/\//g, "-"); // Cambiar diagonales "/" por guiones "-" para compatibilidad de archivos
+            
+            // Función auxiliar para quitar acentos, espacios múltiples y caracteres no permitidos en nombres de archivos
+            function sanitizeForFilename(str) {
+                return str.normalize("NFD")
+                          .replace(/[\u0300-\u036f]/g, "") // Quitar acentos
+                          .replace(/[^a-zA-Z0-9-_ ]/g, "") // Mantener solo caracteres básicos seguros
+                          .trim()
+                          .replace(/\s+/g, "_"); // Reemplazar todos los espacios por guiones bajos
+            }
+            
+            const cleanLine = sanitizeForFilename(latestRun.line);
+            const cleanProduct = sanitizeForFilename(latestRun.product);
+            const filename = `${cleanDate}_Linea_${cleanLine}_${cleanProduct}.csv`;
+
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+
+            link.click();
+            document.body.removeChild(link);
+            
+            playBeep(700, 0.1, 'sine');
+
+            // --- NUEVA MEJORA SOLICITADA ---
+            // Una vez descargado el reporte, se limpian todos los registros locales para arrancar de cero de inmediato.
+            // También se vacían por completo las cajas de entrada de la interfaz y la memoria caché de última línea.
+            setTimeout(() => {
+                runs = [];
+                localStorage.removeItem('matrix_filling_runs');
+                localStorage.removeItem('matrix_last_line'); // Borrar la memoria del autocompletado de línea anterior
+
+                // Dejar en blanco los campos de texto
+                inputLine.value = '';
+                inputProduct.value = '';
+                inputNotes.value = '';
+                
+                // Restablecer el selector de Paso a su valor por defecto ("Llenado")
+                inputStep.value = 'Llenado';
+
+                updateRunsTable();
+                playBeep(300, 0.2, 'sawtooth');
+            }, 600); // Retraso prudente para asegurar el inicio óptimo de la descarga
+        }
+
+        // SANITIZACIÓN BÁSICA DE DATOS
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
