@@ -122,9 +122,9 @@
                 
                 <div class="w-full flex justify-between items-center mb-4 z-10">
                     <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                        <i class="fa-solid fa-gauge-high text-violet-450"></i> Panel de Control Operativo
+                        <i class="fa-solid fa-gauge-high text-violet-400"></i> Panel de Control Operativo
                     </span>
-                    <span id="timer-status-badge" class="text-[10px] bg-zinc-800 text-zinc-300 font-bold px-2 py-0.5 rounded-full border border-zinc-750">
+                    <span id="timer-status-badge" class="text-[10px] bg-zinc-800 text-zinc-300 font-bold px-2 py-0.5 rounded-full border border-zinc-700">
                         LISTO
                     </span>
                 </div>
@@ -132,11 +132,11 @@
                 <!-- MENU DESPLEGABLE: SELECCIONAR PASO -->
                 <div class="mb-4 z-10">
                     <label for="step-select" class="block text-xs font-semibold text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-list-check text-fuchsia-450"></i> Paso / Etapa de Medición *
+                        <i class="fa-solid fa-list-check text-fuchsia-400"></i> Paso / Etapa de Medición *
                     </label>
                     <div class="relative">
                         <select id="step-select" 
-                                class="w-full bg-zinc-950 border border-zinc-850 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all appearance-none cursor-pointer font-medium">
+                                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all appearance-none cursor-pointer font-medium">
                             <option value="Tiempo total">Tiempo total</option>
                             <option value="Encajado">Encajado</option>
                             <option value="Estivado">Estivado</option>
@@ -147,6 +147,9 @@
                             <option value="Manga">Manga</option>
                             <option value="Tunel">Túnel</option>
                             <option value="Dotación">Dotación</option>
+                            <option value="Empaque">Empaque</option>
+                            <option value="Cartón">Cartón</option>
+                            <option value="Traslado de PT">Traslado de PT</option>
                         </select>
                         <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-zinc-500">
                             <i class="fa-solid fa-chevron-down text-xs"></i>
@@ -157,16 +160,16 @@
                 <!-- Displays Combinados de Tiempo y Unidades -->
                 <div class="grid grid-cols-12 gap-3 mb-4 z-10">
                     <!-- Cronómetro Compacto -->
-                    <div class="col-span-7 bg-zinc-955 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
-                        <span class="text-[9px] text-zinc-550 font-bold uppercase tracking-wider mb-1">Tiempo Transcurrido</span>
+                    <div class="col-span-7 bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
+                        <span class="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Tiempo Transcurrido</span>
                         <div id="stopwatch-display" class="text-3xl font-black tracking-mono text-white select-none transition-all duration-150">
                             00:00.<span class="text-xl text-zinc-400">00</span>
                         </div>
                     </div>
                     
                     <!-- Contador Compacto Editable Directamente -->
-                    <div class="col-span-5 bg-zinc-955 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
-                        <span class="text-[9px] text-zinc-550 font-bold uppercase tracking-wider mb-1">Unidades</span>
+                    <div class="col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col justify-center items-center">
+                        <span class="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Unidades</span>
                         <div class="w-full flex justify-center">
                             <input type="number" id="counter-display" value="0" min="0" step="1"
                                    onfocus="this.select()"
@@ -177,7 +180,7 @@
                 </div>
 
                 <!-- Micro registro de hora de inicio y fin -->
-                <div class="text-[10px] text-zinc-450 text-center mb-4 font-medium" id="epoch-log-times">
+                <div class="text-[10px] text-zinc-400 text-center mb-4 font-medium" id="epoch-log-times">
                     Inicio: --:--:-- | Fin: --:--:--
                 </div>
 
@@ -199,18 +202,18 @@
 
                 <!-- Botón de Registro Integrado (Cambio estético a Fucsia) -->
                 <button id="btn-save-record" onclick="saveCurrentRun()" 
-                        class="w-full bg-fuchsia-600 hover:bg-fuchsia-550 active:scale-95 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-lg shadow-fuchsia-600/30 flex items-center justify-center gap-2 text-sm z-10 mb-4">
+                        class="w-full bg-fuchsia-600 hover:bg-fuchsia-500 active:scale-95 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-lg shadow-fuchsia-600/30 flex items-center justify-center gap-2 text-sm z-10 mb-4">
                     <i class="fa-solid fa-file-invoice"></i> Registrar Llenado en Tabla
                 </button>
 
                 <!-- Botones Secundarios de Reinicio (Más pequeños en la parte inferior) -->
                 <div class="grid grid-cols-2 gap-3 z-10 pt-2 border-t border-zinc-800">
                     <button id="btn-reset-timer" onclick="resetTimer()" 
-                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
+                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
                         <i class="fa-solid fa-rotate-left"></i> Reiniciar Reloj
                     </button>
                     <button onclick="resetCounter()" 
-                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
+                            class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-300 py-1.5 px-2 rounded-lg transition-all border border-zinc-700 text-[10px] font-medium">
                         <i class="fa-solid fa-arrows-rotate"></i> Reiniciar Unidades
                     </button>
                 </div>
@@ -228,13 +231,13 @@
                         <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
                             <i class="fa-solid fa-table-list text-violet-400"></i> Historial de Llenados
                         </h2>
-                        <p class="text-xs text-zinc-450 mt-0.5">Mínimo 1, Máximo sugerido de 50 registros para reportes completos.</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Mínimo 1, Máximo sugerido de 50 registros para reportes completos.</p>
                     </div>
 
                     <!-- Botones de Acción de la Tabla -->
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <button onclick="exportToCSV()" title="Exportar a CSV / Excel"
-                                class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-750 text-zinc-300 border border-zinc-700 rounded-xl px-3.5 py-2 text-xs font-bold transition-all">
+                                class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-xl px-3.5 py-2 text-xs font-bold transition-all">
                             <i class="fa-solid fa-file-csv text-fuchsia-500 text-sm"></i> Exportar
                         </button>
                         <button onclick="clearAllRuns()" title="Limpiar todos los registros"
@@ -246,8 +249,8 @@
 
                 <!-- Barra de Progreso de Capacidad de 50 registros (Adaptada a temática violeta) -->
                 <div class="px-5 py-2 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between text-[11px]">
-                    <span class="text-zinc-450 font-medium">Uso del bloque de registros:</span>
-                    <div class="w-1/2 bg-zinc-900 h-2 rounded-full overflow-hidden border border-zinc-850 flex">
+                    <span class="text-zinc-400 font-medium">Uso del bloque de registros:</span>
+                    <div class="w-1/2 bg-zinc-900 h-2 rounded-full overflow-hidden border border-zinc-800 flex">
                         <div id="records-progress" class="bg-violet-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                     <span id="records-progress-text" class="text-zinc-300 font-bold">0% (0/50)</span>
@@ -257,7 +260,7 @@
                 <div class="overflow-x-auto flex-grow max-h-[560px]">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-zinc-950 text-zinc-450 text-[10px] font-bold uppercase tracking-wider border-b border-zinc-850 select-none">
+                            <tr class="bg-zinc-950 text-zinc-400 text-[10px] font-bold uppercase tracking-wider border-b border-zinc-800 select-none">
                                 <th class="py-3.5 px-4 text-center w-12">No.</th>
                                 <th class="py-3.5 px-3 text-center">Fecha</th>
                                 <th class="py-3.5 px-3">Línea</th>
@@ -292,7 +295,7 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="bg-zinc-950 border-t border-zinc-850 py-3 px-6 text-center text-[10px] text-zinc-500">
+    <footer class="bg-zinc-950 border-t border-zinc-800 py-3 px-6 text-center text-[10px] text-zinc-500">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
             <span>&copy; 2026 - Matriz de Líneas. Sistema de Medición y Tiempos de Ciclo aislado de base de datos.</span>
             <div class="flex items-center gap-3">
@@ -310,7 +313,7 @@
             </div>
             <p class="text-xs text-zinc-300 mb-6 leading-relaxed" id="modal-body">Detalles de la alerta...</p>
             <div class="flex justify-end gap-2">
-                <button onclick="closeModal()" class="w-full bg-zinc-800 hover:bg-zinc-750 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
+                <button onclick="closeModal()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
                     Aceptar
                 </button>
             </div>
@@ -500,7 +503,7 @@
                 timerStatusBadge.innerText = "PAUSADO / LISTO";
                 timerStatusBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded-full border border-amber-500/30";
                 
-                btnStartStop.className = "flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-amber-750/20";
+                btnStartStop.className = "flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-amber-700/20";
                 btnStartStopIcon.className = "fa-solid fa-play";
                 btnStartStopText.innerText = "REANUDAR";
                 
@@ -667,9 +670,12 @@
                 else if (run.step === "Tunel" || run.step === "Túnel") badgeColor = "bg-rose-500/10 text-rose-300 border-rose-500/20";
                 else if (run.step === "Dotación") badgeColor = "bg-yellow-500/10 text-yellow-300 border-yellow-500/20";
                 else if (run.step === "Llenado") badgeColor = "bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/20";
+                else if (run.step === "Empaque") badgeColor = "bg-indigo-500/10 text-indigo-300 border-indigo-500/20";
+                else if (run.step === "Cartón") badgeColor = "bg-amber-600/10 text-amber-400 border-amber-600/20";
+                else if (run.step === "Traslado de PT") badgeColor = "bg-cyan-500/10 text-cyan-300 border-cyan-500/20";
 
                 tr.innerHTML = `
-                    <td class="py-3 px-4 text-center font-bold text-zinc-550">${runNumber}</td>
+                    <td class="py-3 px-4 text-center font-bold text-zinc-500">${runNumber}</td>
                     <td class="py-3 px-3 text-center text-zinc-300 font-mono tracking-tight">${run.date}</td>
                     <td class="py-3 px-3 font-semibold text-zinc-200">${escapeHTML(run.line)}</td>
                     <td class="py-3 px-3 text-zinc-300 font-medium">${escapeHTML(run.product)}</td>
@@ -680,7 +686,6 @@
                     </td>
                     <td class="py-3 px-3 text-center text-zinc-400 tracking-wider">${run.startTime}</td>
                     <td class="py-3 px-3 text-center text-zinc-400 tracking-wider">${run.endTime}</td>
-                    <!-- Removido el "s" para que quede solo el número de segundos puro -->
                     <td class="py-3 px-3 text-center font-extrabold text-violet-400 tracking-tight">${run.seconds}</td>
                     <td class="py-3 px-3 text-center font-bold text-fuchsia-400">${run.units}</td>
                     <td class="py-3 px-4 text-zinc-400 italic font-light max-w-[160px] truncate" title="${escapeHTML(run.notes)}">
@@ -745,7 +750,7 @@
             const previousButtonsHTML = footer.innerHTML;
             
             footer.innerHTML = `
-                <button id="modal-cancel" class="flex-1 bg-zinc-800 hover:bg-zinc-750 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
+                <button id="modal-cancel" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all border border-zinc-700">
                     Cancelar
                 </button>
                 <button id="modal-confirm" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all">
